@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Parking Dashboard</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"/>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      background-color: #f0f2f5;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .card {
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      padding: 20px;
+      margin-bottom: 20px;
+      position: relative;
+    }
+    .card h2 {
+      margin-bottom: 15px;
+      color: #2c3e50;
+      font-size: 1.2rem;
+    }
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 10px;
+    }
+    .slot {
+      height: 50px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .vacant {
+      background-color: #2ecc71;
+    }
+    .occupied {
+      background-color: #e74c3c;
+      cursor: not-allowed;
+    }
+    .form-group {
+      margin: 10px 0;
+    }
+    .form-group input {
+      padding: 10px;
+      width: 100%;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    .btn {
+      background-color: #3498db;
+      color: white;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      margin: 5px 5px 0 0;
+    }
+    .btn:hover {
+      background-color: #2980b9;
+    }
+    .logout-btn {
+      background-color: #e74c3c;
+      position: absolute;
+      top: 20px;
+      right: 20px;
+    }
+    .timer {
+      font-size: 1.5rem;
+      margin-top: 10px;
+      text-align: center;
+    }
+    .bottom-right {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 10px;
+    }
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .history-table th,
+    .history-table td {
+      border: 1px solid #ddd;
+      padding: 8px;
+    }
+    .history-table th {
+      background-color: #f2f2f2;
+      text-align: left;
+    }
+    .header-img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+    .nav-buttons {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+   
+
+    <!-- Login -->
+    <div class="card" id="login-card">
+      <h2>Login</h2>
+       <img src="D:\sm7\smart parking.jpeg" alt="Smart Parking Image" class="header-img" />
+      <div class="form-group">
+        <input type="tel" id="phone" placeholder="Enter phone number" />
+      </div>
+      <button class="btn" onclick="login()">Login</button>
+    </div>
+
+    <!-- Location -->
+    <div class="card" id="location-card" style="display:none">
+      <button class="btn logout-btn" onclick="logout()">Logout</button>
+      <h2>Select Location</h2>
+      <div class="form-group">
+        <button class="btn" onclick="selectLocation('Orion Mall')">Orion Mall</button>
+        <button class="btn" onclick="selectLocation('Phoenix Marketcity')">Phoenix Marketcity</button>
+        <button class="btn" onclick="selectLocation('Mantri Square')">Mantri Square</button>
+        <button class="btn" onclick="selectLocation('Garuda Mall')">Garuda Mall</button>
+        <button class="btn" onclick="selectLocation('Forum Mall')">Forum Mall</button>
+      </div>
+    </div>
+
+    <!-- Booking -->
+    <div class="card" id="booking-card" style="display:none">
+      <button class="btn logout-btn" onclick="logout()">Logout</button>
+      <h2>Book a Slot at <span id="selected-location-name"></span></h2>
+      <div class="slot-grid" id="slot-grid"></div>
+      <div class="form-group" id="vehicle-group" style="display:none">
+        <input type="text" id="vehicle" placeholder="Enter vehicle number"/>
+        <button class="btn" onclick="confirmBooking()">Confirm Booking</button>
+      </div>
+      <div class="bottom-right">
+        <button class="btn" onclick="viewHistory()">View History</button>
+      </div>
+      <div class="nav-buttons">
+  <button class="btn" onclick="backToLocation()">Back</button>
+  <button class="btn" onclick="nextPage()">Next</button>
+  <button class="btn" onclick="openSwapOptions()">Swap My Spot</button>
+</div>
+      
+    </div>
+
+    <!-- Active Booking -->
+    <div class="card" id="active-card" style="display:none">
+      <button class="btn logout-btn" onclick="logout()">Logout</button>
+      <h2>Active Booking</h2>
+      <p><strong>Slot:</strong> <span id="booked-slot"></span></p>
+      <p><strong>Start Time:</strong> <span id="start-time"></span></p>
+      <div class="timer" id="timer">00:00:00</div>
+      <button class="btn" onclick="endParking()">End Parking</button>
+      <div class="nav-buttons">
+        <button class="btn" onclick="prevPage()">Back</button>
+        <button class="btn" onclick="nextPage()">Next</button>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="card" id="summary-card" style="display:none">
+      <button class="btn logout-btn" onclick="logout()">Logout</button>
+      <h2>Payment Summary</h2>
+      <p><strong>Slot:</strong> <span id="summary-slot"></span></p>
+      <p><strong>Duration:</strong> <span id="summary-duration"></span></p>
+      <p><strong>Amount:</strong> ₹<span id="summary-amount"></span></p>
+      <button class="btn" onclick="proceedPayment()">Pay</button>
+      <div class="nav-buttons">
+        <button class="btn" onclick="prevPage()">Back</button>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="card" id="history-card" style="display:none">
+      <button class="btn logout-btn" onclick="logout()">Logout</button>
+      <h2>Booking History</h2>
+      <table class="history-table">
+        <thead>
+          <tr><th>Slot</th><th>Location</th><th>Date</th><th>Duration</th><th>Fee</th></tr>
+        </thead>
+        <tbody id="history-body"></tbody>
+      </table>
+      <div class="nav-buttons">
+        <button class="btn" onclick="backToBooking()">Back</button>
+      </div>
+    </div>
+  </div>
+  <div id="swap-options-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); justify-content:center; align-items:center;">
+  <div style="background:white; padding:20px; border-radius:10px; max-width:300px;">
+    <h3>Select Swap Option</h3>
+    <button class="btn" onclick="announceSwapIntent()">Swap My Booked Slot</button>
+    <button class="btn" onclick="viewSwapableSlots()">Swap With Another User</button>
+    <button class="btn" onclick="closeSwapOptions()">Cancel</button>
+  </div>
+</div>
+
+
+<!-- Swappable Slots Modal -->
+<div id="swapable-slots-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); justify-content:center; align-items:center;">
+  <div style="background:white; padding:20px; border-radius:10px; max-width:300px; max-height:400px; overflow:auto;">
+    <h3>Available Swap Offers</h3>
+    <div id="swapable-list"></div>
+    <button class="btn" onclick="closeSwapableSlots()">Close</button>
+  </div>
+</div>
+
+<script>
+function openSwapOptions() {
+  document.getElementById('swap-options-modal').style.display = 'flex';
+}
+
+function closeSwapOptions() {
+  document.getElementById('swap-options-modal').style.display = 'none';
+}
+
+function announceSwapIntent() {
+  closeSwapOptions();
+  fetch('http://localhost:5000/api/swap-intent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ phone })
+  }).then(res => res.json()).then(data => {
+    if (data.success) {
+      alert("Your spot will be marked available for swap. It will auto-expire in 2 minutes.");
+    } else {
+      alert("Error: " + data.message);
+    }
+  });
+}
+
+function viewSwapableSlots() {
+  closeSwapOptions();
+  fetch('http://localhost:5000/api/swap-available')
+    .then(res => res.json())
+    .then(data => {
+      const listDiv = document.getElementById('swapable-list');
+      listDiv.innerHTML = '';
+      if (data.length === 0) {
+        listDiv.innerHTML = '<p>No swap offers available currently.</p>';
+      } else {
+        data.forEach(item => {
+          const div = document.createElement('div');
+          div.innerHTML = `<p><strong>Slot:</strong> ${item.slot} <br/><strong>Location:</strong> ${item.location}</p><button class="btn" onclick="swapWithUser('${item.phone}')">Swap</button><hr/>`;
+          listDiv.appendChild(div);
+        });
+      }
+      document.getElementById('swapable-slots-modal').style.display = 'flex';
+    });
+}
+// Periodically call to clean expired swap offers and update slots
+setInterval(() => {
+  fetch('http://localhost:5000/api/swap-available')
+    .then(res => res.json())
+    .then(() => {
+      if (selectedLocation) {
+        loadSlots(); // Refresh slot status
+      }
+    });
+}, 30000); // every 30 seconds
+
+
+function swapWithUser(swapPhone) {
+  fetch('http://localhost:5000/api/swap-confirm', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requester: phone, target: swapPhone })
+  }).then(res => res.json()).then(data => {
+    if (data.success) {
+      alert("Slot swap successful!");
+      loadSlots();
+      closeSwapableSlots();
+    } else {
+      alert("Swap failed: " + data.message);
+    }
+  });
+}
+
+function closeSwapableSlots() {
+  document.getElementById('swapable-slots-modal').style.display = 'none';
+}
+</script>
+
+  <script>
+  let slots = {}, currentSlot = null, phone = null, selectedLocation = null, startTime, timer;
+  const pages = ["booking-card", "active-card", "summary-card", "history-card"];
+  let currentPageIndex = 0;
+
+ function login() {
+  phone = document.getElementById('phone').value;
+  fetch('http://localhost:5000/api/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ phone })
+  }).then(res => res.json()).then(data => {
+    if (data.success) {
+      document.getElementById('login-card').style.display = 'none';
+
+      if (data.booking) {
+        // Booking exists: show Active Booking page
+        currentSlot = data.booking.slot;
+        selectedLocation = data.booking.location;
+        startTime = new Date(data.booking.start_time);
+        document.getElementById('booked-slot').textContent = currentSlot;
+        document.getElementById('start-time').textContent = startTime.toLocaleTimeString();
+        showPage("active-card");
+        timer = setInterval(updateTimer, 1000);
+      } else {
+        // No active booking — go to location selection
+        document.getElementById('location-card').style.display = 'block';
+      }
+    }
+  });
+}
+
+
+
+  function logout() {
+  clearInterval(timer);
+  timer = null;
+  phone = currentSlot = selectedLocation = startTime = null;
+  document.querySelectorAll(".card").forEach(c => c.style.display = "none");
+  document.getElementById("phone").value = "";
+  document.getElementById('login-card').style.display = 'block';
+}
+
+
+  function selectLocation(location) {
+    selectedLocation = location;
+    document.getElementById('location-card').style.display = 'none';
+    showPage("booking-card");
+    document.getElementById('selected-location-name').textContent = selectedLocation;
+    loadSlots();
+  }
+
+  function showPage(id) {
+    pages.forEach(pid => document.getElementById(pid).style.display = 'none');
+    document.getElementById(id).style.display = 'block';
+    currentPageIndex = pages.indexOf(id);
+  }
+
+  function nextPage() {
+    if (currentPageIndex < pages.length - 1)
+      showPage(pages[++currentPageIndex]);
+  }
+
+  function prevPage() {
+    if (currentPageIndex > 0)
+      showPage(pages[--currentPageIndex]);
+  }
+
+  function backToLocation() {
+    document.getElementById('booking-card').style.display = 'none';
+    document.getElementById('location-card').style.display = 'block';
+  }
+
+  function backToBooking() {
+    showPage("booking-card");
+  }
+
+  function loadSlots() {
+    fetch(`http://localhost:5000/api/slots?location=${encodeURIComponent(selectedLocation)}`)
+      .then(res => res.json())
+      .then(data => {
+        slots = data;
+        const grid = document.getElementById('slot-grid');
+        grid.innerHTML = '';
+        Object.keys(slots).sort((a, b) => {
+  const rowA = a[0], rowB = b[0];
+  const colA = parseInt(a.slice(1)), colB = parseInt(b.slice(1));
+  if (rowA !== rowB) return rowA.localeCompare(rowB);
+  return colA - colB;
+   }).forEach(id => {
+          const div = document.createElement('div');
+          div.className = `slot ${slots[id]}`;
+          div.textContent = id;
+          if (slots[id] === 'vacant') {
+            div.onclick = () => selectSlot(id);
+          }
+          grid.appendChild(div);
+        });
+      });
+  }
+
+  function selectSlot(id) {
+    currentSlot = id;
+    document.getElementById('vehicle-group').style.display = 'block';
+  }
+
+ function confirmBooking() {
+  const vehicle = document.getElementById('vehicle').value;
+  fetch('http://localhost:5000/api/book', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ phone, slot: currentSlot, vehicle, location: selectedLocation })
+  }).then(res => res.json()).then(data => {
+    if (data.success) {
+      startTime = new Date();
+      showPage("active-card");
+      document.getElementById('booked-slot').textContent = currentSlot;
+      document.getElementById('start-time').textContent = startTime.toLocaleTimeString();
+      timer = setInterval(updateTimer, 1000);
+      loadSlots();
+    }
+  });
+}
+
+  function updateTimer() {
+    const now = new Date();
+    const diff = Math.floor((now - startTime) / 1000);
+    const h = String(Math.floor(diff / 3600)).padStart(2, '0');
+    const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+    const s = String(diff % 60).padStart(2, '0');
+    document.getElementById('timer').textContent = `${h}:${m}:${s}`;
+  }
+
+  function endParking() {
+    clearInterval(timer);
+    fetch('http://localhost:5000/api/end', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone })
+    }).then(res => res.json()).then(data => {
+      if (data.success) {
+        showPage("summary-card");
+        document.getElementById('summary-slot').textContent = data.summary.slot;
+        document.getElementById('summary-duration').textContent = data.summary.duration;
+        document.getElementById('summary-amount').textContent = data.summary.fee;
+      }
+    });
+  }
+
+  function proceedPayment() {
+    fetch('http://localhost:5000/api/pay', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone })
+    }).then(res => res.json()).then(data => {
+      if (data.success) {
+        alert("Payment successful!");
+        showPage("booking-card");
+        document.getElementById('vehicle-group').style.display = 'none';
+        currentSlot = null;
+        loadSlots();
+      }
+    });
+  }
+
+  function viewHistory() {
+    fetch(`http://localhost:5000/api/history?phone=${phone}`)
+      .then(res => res.json())
+      .then(data => {
+        const tbody = document.getElementById('history-body');
+        tbody.innerHTML = '';
+        data.forEach(entry => {
+          const row = document.createElement('tr');
+          row.innerHTML = `<td>${entry.slot}</td><td>${entry.location}</td><td>${entry.date}</td><td>${entry.duration}</td><td>${entry.fee}</td>`;
+          tbody.appendChild(row);
+        });
+        showPage("history-card");
+      });
+  }
+</script>
+
+
+
+</body>
+</html>
